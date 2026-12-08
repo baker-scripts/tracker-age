@@ -1,0 +1,60 @@
+{
+  "$schema": "https://developers.reddit.com/schema/config-file.v1.json",
+  "name": "tracker-age",
+  "server": {
+    "dir": "dist/server",
+    "entry": "index.cjs"
+  },
+  "permissions": {
+    "reddit": true,
+    "redis": true,
+    "http": {
+      "enable": true,
+      "domains": ["raw.githubusercontent.com"]
+    }
+  },
+  "triggers": {
+    "onPostSubmit": "/internal/triggers/on-post-submit"
+  },
+  "menu": {
+    "items": [
+      {
+        "label": "Age check: last 200 posts (dry run)",
+        "description": "Check the last 200 posts and write a CSV to a mod-only wiki page. Changes nothing else.",
+        "location": "subreddit",
+        "forUserType": "moderator",
+        "endpoint": "/internal/menu/age-check-200"
+      }
+    ]
+  },
+  "settings": {
+    "subreddit": {
+      "dryRun": {
+        "type": "boolean",
+        "label": "Dry run",
+        "helpText": "On: log and add a mod note only. Off: report to the modqueue and set the mod-only flair.",
+        "defaultValue": true
+      },
+      "flairTemplateId": {
+        "type": "string",
+        "label": "Mod-only flair template ID",
+        "helpText": "Applied to reported posts. Leave empty for no flair.",
+        "defaultValue": ""
+      },
+      "indexUrl": {
+        "type": "string",
+        "label": "Index URL",
+        "helpText": "https URL of index.json on raw.githubusercontent.com.",
+        "defaultValue": "https://raw.githubusercontent.com/baker-scripts/tracker-age-index/main/index.json",
+        "validationEndpoint": "/internal/settings/validate-index-url"
+      }
+    }
+  },
+  "scripts": {
+    "build": "vite build",
+    "dev": "vite build --watch"
+  },
+  "dev": {
+    "subreddit": "tracker_age_dev"
+  }
+}
