@@ -32,7 +32,7 @@
     "vitest": "5.0.5"
   },
   "overrides": {
-    "minimatch": "11.0.10",
+    "minimatch": "11.0.12",
     "image-size": "2.3.0",
     "tmp": "0.2.7",
     "protobufjs": "7.6.6",
