@@ -33,7 +33,7 @@
   },
   "overrides": {
     "minimatch": "11.0.13",
-    "image-size": "2.3.0",
+    "image-size": "2.4.0",
     "tmp": "0.2.7",
     "protobufjs": "8.8.1",
     "@devvit/cli": {
