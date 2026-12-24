@@ -9,7 +9,7 @@ Devvit app for r/OpenSignups. It checks the tracker named in each new post again
 - The first-added date is a lower bound on tracker age: a tracker may be older than its first add.
 - Dry run is the default setting: a mod note only. Live mode reports to the modqueue, sets the mod-only flair if a template ID is set, and adds a mod note. Nothing is removed.
 - Menu item "Age check: last 200 posts (dry run)" writes a CSV to the mod-only wiki page `tracker-age-dryrun`.
-- Index: fetched from `raw.githubusercontent.com` and cached six hours; falls back to the stale cache, then to the copy bundled at build (`npm run bundle-index`).
+- Index: fetched from `raw.githubusercontent.com` and cached six hours; falls back to the stale cache, then to the copy committed in `src/core/index.bundled.json` (refresh it with `npm run bundle-index`).
 
 ## Develop
 
