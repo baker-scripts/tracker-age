@@ -4,7 +4,7 @@ Devvit app for r/OpenSignups. It checks the tracker named in each new post again
 
 ## Behaviour
 
-- Trigger: `onPostSubmit`. Matching order: link URL, domains in the title and body, then a bracketed or leading title token. No fuzzy matching.
+- Trigger: `onPostSubmit`. Matching order: link URL, domains in the title and body, then a bracketed or leading title token. No fuzzy matching. A link to an unknown domain outranks a known tracker that only the body text names, unlinked.
 - Verdicts: first added a year or more ago (nothing happens), under a year (report `Tracker definition first added YYYY-MM-DD (<1 year)`), not found (report `not in Jackett/Prowlarr`), or no tracker named (nothing happens). Not-found needs a domain or a bracketed token.
 - The first-added date is a lower bound on tracker age: a tracker may be older than its first add.
 - Dry run is the default setting: a mod note only. Live mode reports to the modqueue, sets the mod-only flair if a template ID is set, and adds a mod note. Nothing is removed.

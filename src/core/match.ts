@@ -43,20 +43,22 @@ export function titleTokens(title: string): { token: string; bracketed: boolean 
 }
 
 export function checkPost(post: PostInput, matcher: Matcher, now: Date, minAgeDays = 365): CheckResult {
-  const found: { by: MatchedBy; candidate: string; tracker?: TrackerRecord }[] = [];
+  const found: { by: MatchedBy; candidate: string; tracker?: TrackerRecord; bodyMention?: boolean }[] = [];
   const seen = new Set<string>();
-  const add = (by: MatchedBy, candidate: string, tracker?: TrackerRecord) => {
+  const add = (by: MatchedBy, candidate: string, tracker?: TrackerRecord, bodyMention = false) => {
     const key = `${by}:${candidate}`;
     if (!seen.has(key)) {
       seen.add(key);
-      found.push({ by, candidate, ...(tracker ? { tracker } : {}) });
+      found.push({ by, candidate, bodyMention, ...(tracker ? { tracker } : {}) });
     }
   };
 
   const postUrlDomain = post.url ? urlDomains(post.url)[0] : undefined;
   if (postUrlDomain && !SKIP_DOMAINS.has(postUrlDomain)) add('url', postUrlDomain, matcher.byDomain.get(postUrlDomain));
   for (const d of urlDomains(`${post.title}\n${post.body}`)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d));
-  for (const d of bareDomains(`${post.title}\n${post.body}`)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d));
+  const unknownLink = found.some((f) => !f.tracker);
+  for (const d of bareDomains(post.title)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d));
+  for (const d of bareDomains(post.body)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d), true);
   let titleCandidate = false;
   for (const { token, bracketed } of titleTokens(post.title)) {
     const key = normKey(token);
@@ -69,7 +71,8 @@ export function checkPost(post: PostInput, matcher: Matcher, now: Date, minAgeDa
     }
   }
 
-  const hit = found.find((f) => f.tracker);
+  // An unknown link outranks a known tracker that only the body text names.
+  const hit = found.find((f) => f.tracker && !(unknownLink && f.bodyMention));
   if (hit?.tracker) {
     const cutoff = new Date(now.getTime() - minAgeDays * 86_400_000).toISOString().slice(0, 10);
     const others = [...new Set(found.filter((f) => f.tracker && f.tracker !== hit.tracker).map((f) => f.tracker!.id))];

@@ -79,6 +79,27 @@ describe('matching rules', () => {
     expect(r.tracker?.id).toBe('kinozal');
   });
 
+  it('reports an unknown linked tracker when the body only names an old one', () => {
+    const body = 'A new home for speedapp.io users: https://brandnewtracker.example/register';
+    for (const url of ['', 'https://brandnewtracker.example/register']) {
+      const r = run('Brand New Tracker open', body, url);
+      expect(r.verdict).toBe('not-found');
+      expect(r.candidate).toBe('brandnewtracker.example');
+      expect(r.tracker).toBeUndefined();
+    }
+  });
+
+  it('keeps the old tracker when the post links it or its title names it', () => {
+    const form = 'https://some-form.example/join';
+    expect(run('Open signups', `${form} for https://speedapp.io/register`).tracker?.id).toBe('SpeedApp');
+    expect(run('Speedapp.io signup open', `speedapp.io form: ${form}`).tracker?.id).toBe('SpeedApp');
+    expect(run('BTSCHOOL Open for Signups', form).tracker?.id).toBe('btschool');
+  });
+
+  it('keeps the old tracker the body names when nothing unknown is linked', () => {
+    expect(run('Open signups', 'speedapp.io is open, see https://i.imgur.com/x').verdict).toBe('old');
+  });
+
   it('does not fuzzy match near names', () => {
     expect(run('Retrotun open signups').verdict).toBe('no-candidate');
   });
