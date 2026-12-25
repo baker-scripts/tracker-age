@@ -1,5 +1,5 @@
 const MULTI_PART_SUFFIXES = new Set(
-  'co.uk org.uk ac.uk me.uk com.au net.au org.au co.nz co.jp ne.jp or.jp com.br com.mx com.ar com.tr co.za co.in co.il com.cn com.hk com.sg com.tw'.split(' '),
+  'co.uk org.uk ac.uk me.uk com.au net.au org.au co.nz co.jp ne.jp or.jp com.br com.mx com.ar com.tr co.za co.in co.il com.cn com.hk com.sg com.tw net.br org.pl edu.cn kiev.ua'.split(' '),
 );
 
 export const normKey = (s: string): string => s.toLowerCase().replace(/[^a-z0-9]/g, '');
