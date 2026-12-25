@@ -21,16 +21,32 @@ const kv = {
   set: (k: string, v: string) => redis.set(k, v),
 };
 
+/** Runs the work once per key. Concurrent callers skip it; a failure frees the key so a later delivery can retry. */
+async function once(key: string, work: () => Promise<void>): Promise<void> {
+  const claimed = await redis.set(key, '1', { nx: true, expiration: new Date(Date.now() + SEEN_TTL_MS) });
+  if (!claimed) return;
+  try {
+    await work();
+  } catch (err) {
+    await redis.del(key);
+    throw err;
+  }
+}
+
+// Each step has its own key, so a retry does not repeat the steps that already worked.
 const port: ActionPort = {
-  async report(postId, reason) {
-    await reddit.report(await reddit.getPostById(postId as `t3_${string}`), { reason });
-  },
-  async flair(postId, subredditName, templateId) {
-    await reddit.setPostFlair({ postId: postId as `t3_${string}`, subredditName, flairTemplateId: templateId });
-  },
-  async modNote(subredditName, user, postId, note) {
-    await reddit.addModNote({ subreddit: subredditName, user, note, redditId: postId as `t3_${string}` });
-  },
+  report: (postId, reason) =>
+    once(`tracker-age:report:${postId}`, async () => {
+      await reddit.report(await reddit.getPostById(postId as `t3_${string}`), { reason });
+    }),
+  flair: (postId, subredditName, templateId) =>
+    once(`tracker-age:flair:${postId}`, async () => {
+      await reddit.setPostFlair({ postId: postId as `t3_${string}`, subredditName, flairTemplateId: templateId });
+    }),
+  modNote: (subredditName, user, postId, note) =>
+    once(`tracker-age:note:${postId}`, async () => {
+      await reddit.addModNote({ subreddit: subredditName, user, note, redditId: postId as `t3_${string}` });
+    }),
 };
 
 async function currentConfig() {
@@ -54,16 +70,17 @@ app.post('/internal/triggers/on-post-submit', async (c) => {
     const cfg = await currentConfig();
     const author = body.author?.name ?? '';
     if (!author || author === 'AutoModerator') return c.json({}, 200);
-    const claimed = await redis.set(`tracker-age:seen:${p.id}`, '1', { nx: true, expiration: new Date(Date.now() + SEEN_TTL_MS) });
-    if (!claimed) return c.json({}, 200);
-    const now = new Date();
-    const { matcher, source } = await currentMatcher(cfg.indexUrl, now);
-    const post: PostInput = { id: p.id, title: p.title, body: p.selftext, url: p.url, author, createdAt: p.createdAt || Math.floor(now.getTime() / 1000) };
-    const result = checkPost(post, matcher, now);
-    const action = await applyVerdict(port, cfg, post, result);
-    console.log(`${p.id} ${result.verdict} via ${result.matchedBy}:${result.candidate} tracker=${result.tracker?.id ?? '-'} first=${result.tracker?.first_added ?? '-'} dryRun=${cfg.dryRun} index=${source} action=${action}`);
+    await once(`tracker-age:seen:${p.id}`, async () => {
+      const now = new Date();
+      const { matcher, source } = await currentMatcher(cfg.indexUrl, now);
+      const post: PostInput = { id: p.id, title: p.title, body: p.selftext, url: p.url, author, createdAt: p.createdAt || Math.floor(now.getTime() / 1000) };
+      const result = checkPost(post, matcher, now);
+      const action = await applyVerdict(port, cfg, post, result);
+      console.log(`${p.id} ${result.verdict} via ${result.matchedBy}:${result.candidate} tracker=${result.tracker?.id ?? '-'} first=${result.tracker?.first_added ?? '-'} dryRun=${cfg.dryRun} index=${source} action=${action}`);
+    });
   } catch (err) {
     console.error(`on-post-submit failed: ${errorText(err)}`);
+    return c.json({}, 500);
   }
   return c.json({}, 200);
 });
