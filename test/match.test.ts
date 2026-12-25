@@ -68,6 +68,17 @@ describe('matching rules', () => {
     expect(run('Open signups', 'screenshot.png https://i.redd.it/x.jpg and readme.md').verdict).toBe('no-candidate');
   });
 
+  it('does not read a shared appspot.com host as a tracker', () => {
+    const r = run('Open signups', 'form at https://some-form.appspot.com/join', 'https://some-form.appspot.com/join');
+    expect(r.verdict).toBe('no-candidate');
+    expect(r.tracker).toBeUndefined();
+  });
+
+  it('still matches Kinozal by its own domain next to an appspot.com link', () => {
+    const r = run('Open signups', 'https://some-form.appspot.com/join and https://kinozal.tv/signup.php');
+    expect(r.tracker?.id).toBe('kinozal');
+  });
+
   it('does not fuzzy match near names', () => {
     expect(run('Retrotun open signups').verdict).toBe('no-candidate');
   });

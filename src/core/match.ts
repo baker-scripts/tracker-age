@@ -3,7 +3,7 @@ import type { CheckResult, MatchedBy, PostInput, TrackerIndex, TrackerRecord } f
 
 export const MIN_KEY_LENGTH = 3;
 const SKIP_DOMAINS = new Set(
-  'reddit.com redd.it redditmedia.com redditstatic.com imgur.com github.com githubusercontent.com discord.gg discord.com youtube.com youtu.be google.com wikipedia.org twitter.com x.com t.me telegram.org telegra.ph pastebin.com gist.github.com'.split(' '),
+  'reddit.com redd.it redditmedia.com redditstatic.com imgur.com github.com githubusercontent.com discord.gg discord.com youtube.com youtu.be google.com wikipedia.org twitter.com x.com t.me telegram.org telegra.ph pastebin.com gist.github.com appspot.com'.split(' '),
 );
 
 export interface Matcher {
