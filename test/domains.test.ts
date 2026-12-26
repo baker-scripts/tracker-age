@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bareDomains, registrable, urlDomains } from '../src/core/domains.js';
 
 describe('two-part domain endings', () => {
-  it.each(['net.br', 'org.pl', 'edu.cn', 'kiev.ua'])('keeps the site label before %s', (suffix) => {
+  it.each(['net.br', 'org.pl', 'edu.cn', 'kiev.ua', 'hopto.org', 'bounceme.net', 'us.kg', 'myds.me', 'spdns.eu'])('keeps the site label before %s', (suffix) => {
     expect(registrable(`www.tracker.${suffix}`)).toBe(`tracker.${suffix}`);
     expect(urlDomains(`https://www.tracker.${suffix}/signup`)).toEqual([`tracker.${suffix}`]);
     expect(bareDomains(`join at www.tracker.${suffix} today`)).toEqual([`tracker.${suffix}`]);
