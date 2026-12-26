@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { toCsv } from '../src/core/csv.js';
 import { loadIndex, parseIndex, type Fetcher, type KeyValue } from '../src/core/index-source.js';
+import { buildMatcher } from '../src/core/match.js';
 import { applyVerdict, modNoteText, reportReason, type ActionPort } from '../src/core/report.js';
 import { loadConfig } from '../src/core/settings.js';
 import type { AppConfig, CheckResult, PostInput, TrackerIndex } from '../src/core/types.js';
@@ -112,6 +113,45 @@ describe('loadIndex', () => {
   it('rejects a truncated index', () => {
     expect(() => parseIndex(JSON.stringify({ version: 1, trackers: [] }))).toThrow();
     expect(() => parseIndex(JSON.stringify({ version: 2, trackers: bundled.trackers }))).toThrow();
+  });
+  const damaged = { id: 'x', name: 'X', first_added: '2020-01-01' };
+  const withDamaged = JSON.stringify({ ...bundled, trackers: [damaged, null, { ...bundled.trackers[0], domains: [1] }, ...bundled.trackers] });
+  it('builds a matcher when one entry has no domains', () => {
+    expect(() => buildMatcher(parseIndex(JSON.stringify({ ...bundled, trackers: [damaged, ...bundled.trackers] })))).not.toThrow();
+  });
+  it('drops the damaged entries and keeps the others', () => {
+    expect(parseIndex(withDamaged).trackers).toEqual(bundled.trackers);
+  });
+  it('rejects an index with too few sound entries', () => {
+    const trackers = bundled.trackers.map((t, i) => (i < 299 ? t : { ...t, domains: null }));
+    expect(() => parseIndex(JSON.stringify({ ...bundled, trackers }))).toThrow();
+  });
+  it('fetches a new address while the old copy is fresh', async () => {
+    const kv = store();
+    await loadIndex('u', kv, ok, now);
+    expect((await loadIndex('v', kv, ok, now)).source).toBe('fetched');
+    expect((await loadIndex('u', kv, down, now)).source).toBe('cached');
+  });
+  it('ignores a cached copy that does not parse', async () => {
+    const kv = store();
+    await loadIndex('u', kv, ok, now);
+    for (const k of kv.data.keys()) kv.data.set(k, `${now.getTime()}\n{"version":1,"trackers":[]}`);
+    expect((await loadIndex('u', kv, down, now)).source).toBe('bundled');
+    expect((await loadIndex('u', kv, ok, now)).source).toBe('fetched');
+  });
+  it('serves the fresh cached copy without a fetch', async () => {
+    const kv = store();
+    const own = JSON.stringify({ ...bundled, generated: '2026-12-01' });
+    let fetches = 0;
+    const counted: Fetcher = async () => {
+      fetches += 1;
+      return { ok: true, status: 200, text: async () => own };
+    };
+    await loadIndex('u', kv, counted, now);
+    const second = await loadIndex('u', kv, counted, now);
+    expect(fetches).toBe(1);
+    expect(second.source).toBe('cached');
+    expect(second.index).toEqual(JSON.parse(own));
   });
   it('bundled index parses', () => {
     expect((parseIndex(text) as TrackerIndex).trackers.length).toBeGreaterThan(300);
