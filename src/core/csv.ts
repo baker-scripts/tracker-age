@@ -2,7 +2,12 @@ import type { CheckResult, PostInput } from './types.js';
 
 const COLUMNS = ['post_id', 'created_utc', 'author', 'title', 'verdict', 'tracker', 'first_added', 'matched_by', 'candidate'];
 
-const cell = (v: string): string => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+/** A leading quote makes a spreadsheet read the cell as text, never as a formula. */
+const asText = (v: string): string => (/^[=+\-@\t\r\n]/.test(v) ? `'${v}` : v);
+
+const quote = (v: string): string => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+
+const cell = (v: string): string => quote(asText(v));
 
 export function toCsv(rows: { post: PostInput; result: CheckResult }[]): string {
   const lines = [COLUMNS.join(',')];
