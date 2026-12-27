@@ -74,6 +74,15 @@ describe('matching rules', () => {
     expect(r.tracker).toBeUndefined();
   });
 
+  it('matches a tracker listed on its own appspot.com host', () => {
+    const index = bundled as TrackerIndex;
+    const kinozal = { ...index.trackers.find((t) => t.id === 'kinozal')!, domains: ['kinozal-tv.appspot.com'] };
+    const own = buildMatcher({ ...index, trackers: [kinozal] });
+    const r = checkPost(post('Open signups', '', 'https://kinozal-tv.appspot.com/signup.php'), own, NOW);
+    expect(r.matchedBy).toBe('url');
+    expect(r.tracker?.id).toBe('kinozal');
+  });
+
   it('still matches Kinozal by its own domain next to an appspot.com link', () => {
     const r = run('Open signups', 'https://some-form.appspot.com/join and https://kinozal.tv/signup.php');
     expect(r.tracker?.id).toBe('kinozal');

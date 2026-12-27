@@ -22,6 +22,16 @@ describe('two-part domain endings', () => {
   });
 });
 
+describe('shared proxy hosts', () => {
+  it.each([
+    'appspot.com', 'abcproxy.org', 'ind-unblock.xyz', 'mrunblock.bond', 'ninjaproxy1.com', 'nocensor.cloud', 'proxyninja.net',
+    'proxyninja.org', 'proxyportal.fun', 'proxyportal.pw', 'root.yt', 'torrentbay.st', 'torrentsbay.org', 'uk-unblock.pro',
+    'uk-unblock.xyz', 'unblocked.bar', 'unblocked.monster', 'unblocked.rest', 'unblockit.download', 'unblockninja.com',
+  ])('maps a link on %s to the full host', (suffix) => {
+    expect(urlDomains(`https://tracker.${suffix}/signup`)).toEqual([`tracker.${suffix}`]);
+  });
+});
+
 describe('look-alike endings', () => {
   it.each(['net.br.com', 'org.pl.org', 'edu.cn.net', 'kiev.ua.io'])('does not treat %s as a two-part ending', (name) => {
     const suffix = name.split('.').slice(-2).join('.');

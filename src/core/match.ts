@@ -53,12 +53,15 @@ export function checkPost(post: PostInput, matcher: Matcher, now: Date, minAgeDa
     }
   };
 
+  // Anyone can host a form on appspot.com, so only a host the index lists counts.
+  const skip = (d: string) => SKIP_DOMAINS.has(d) || (d.endsWith('.appspot.com') && !matcher.byDomain.has(d));
+
   const postUrlDomain = post.url ? urlDomains(post.url)[0] : undefined;
-  if (postUrlDomain && !SKIP_DOMAINS.has(postUrlDomain)) add('url', postUrlDomain, matcher.byDomain.get(postUrlDomain));
-  for (const d of urlDomains(`${post.title}\n${post.body}`)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d));
+  if (postUrlDomain && !skip(postUrlDomain)) add('url', postUrlDomain, matcher.byDomain.get(postUrlDomain));
+  for (const d of urlDomains(`${post.title}\n${post.body}`)) if (!skip(d)) add('domain', d, matcher.byDomain.get(d));
   const unknownLink = found.some((f) => !f.tracker);
-  for (const d of bareDomains(post.title)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d));
-  for (const d of bareDomains(post.body)) if (!SKIP_DOMAINS.has(d)) add('domain', d, matcher.byDomain.get(d), true);
+  for (const d of bareDomains(post.title)) if (!skip(d)) add('domain', d, matcher.byDomain.get(d));
+  for (const d of bareDomains(post.body)) if (!skip(d)) add('domain', d, matcher.byDomain.get(d), true);
   let titleCandidate = false;
   for (const { token, bracketed } of titleTokens(post.title)) {
     const key = normKey(token);
