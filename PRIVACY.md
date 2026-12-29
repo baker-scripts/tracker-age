@@ -1,0 +1,3 @@
+# Privacy policy
+
+tracker-age reads the title, body, link, author name, and time of new posts in subreddits that install it. It compares the tracker named in the post with a public list. It stores a marker for each post it has checked, so that it does not check it twice, and a copy of the public list. When a moderator runs the check, it writes the results, including post authors and titles, to a wiki page that only moderators can read. It also adds moderator notes to posts. It sends no user data outside Reddit. It downloads the public list from raw.githubusercontent.com. Uninstall the app to stop all of this. Questions: open an issue at [github.com/baker-scripts/tracker-age](https://github.com/baker-scripts/tracker-age).
